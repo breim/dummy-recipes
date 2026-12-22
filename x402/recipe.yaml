@@ -1,0 +1,24 @@
+schema: 1
+name: x402
+kind: tool
+description: The x402 client 2.31.0 of PyPI with the key of a wallet in the guest
+version: "2.31.0"
+bases: [debian-13]
+requires: [python]
+network:
+  build:
+    - pypi.org:443
+    - files.pythonhosted.org:443
+credentials:
+  - name: x402-wallet
+    description: The key of the wallet that signs each x402 payment
+    guest:
+      file: true
+files:
+  - path: /usr/local/bin/x402-version
+    content: |
+      #!/bin/sh
+      exec /opt/x402/bin/python -c 'import importlib.metadata as m; print(m.version("x402"))'
+    mode: "0755"
+install:
+  - run: python3 -m venv /opt/x402 && /opt/x402/bin/pip install --no-cache-dir "x402[evm]==2.31.0"

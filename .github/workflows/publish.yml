@@ -1,0 +1,28 @@
+name: publish
+on:
+  push:
+    branches: [main]
+    paths: [media/**, .github/workflows/publish.yml]
+permissions:
+  contents: read
+  packages: write
+jobs:
+  media:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Publish the recipe media
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl -fsSL -o oras.tar.gz https://github.com/oras-project/oras/releases/download/v1.5.0/oras_1.5.0_linux_amd64.tar.gz
+          echo "a3f9600ede822fa0eacc1160cb27243c1253f62cf2ddada7bebe203c551e6bb6
+15be089d341c303fb9d77c062cd0d3b3a306642d39b4d592c7ac72f79b5c4d24  oras.tar.gz" | sha256sum --check
+          tar xzf oras.tar.gz oras
+          git clone --quiet "https://github.com/$GITHUB_REPOSITORY.git" source
+          git -C source checkout --quiet "$GITHUB_SHA"
+          cd source
+          printf '%s' "$TOKEN" | ../oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          ../oras push "ghcr.io/$GITHUB_REPOSITORY_OWNER/recipes/media:1" --artifact-type application/vnd.dummy.recipe.v1 --annotation "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" media/
+          ../oras manifest fetch --descriptor "ghcr.io/$GITHUB_REPOSITORY_OWNER/recipes/media:1"

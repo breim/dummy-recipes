@@ -1,0 +1,24 @@
+schema: 1
+name: media
+kind: tool
+description: Ruby and ffmpeg
+bases: [debian-13, alpine, fedora, arch]
+packages:
+  apt: [ruby, ffmpeg]
+  apk: [ruby, ffmpeg]
+  dnf: [ruby, rubypick, ffmpeg-free]
+  pacman: [ruby, ffmpeg]
+files:
+  - path: /usr/local/bin/media-check
+    source: bin/media-check.sh
+    mode: "0755"
+install:
+  - run: |
+      set -eu
+      mkdir -p /usr/local/share/media
+      ruby -e 'puts RUBY_VERSION' > /usr/local/share/media/ruby-version
+startup:
+  - run: mkdir -p /run/media && date -u > /run/media/started
+services:
+  - name: heartbeat
+    command: [sh, -c, "while true; do date -u > /run/media/heartbeat; sleep 5; done"]
